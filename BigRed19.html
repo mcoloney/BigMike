@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#cc0000">
+    <link rel="icon" href="data:,">
+    <title>Big Mike's Big Red Tabulator</title>
+    <style>
+        :root {
+            --bg: #f9f9f9;
+            --card: #ffffff;
+            --text: #333333;
+            --muted: #555555;
+            --faint: #888888;
+            --border: #cccccc;
+            --input-bg: #ffffff;
+            --red: #cc0000;
+            --red-dark: #a80000;
+            --blue: #0066cc;
+            --orange: #e85d00;
+            --green: #00a653;
+            --settle: #137547;
+            --settle-dark: #0e5c37;
+            --gray-btn: #666666;
+            --cancel: #999999;
+            --positive: #0a7d2c;
+            --negative: #cc0000;
+            --warn-bg: #fff4e0;
+            --warn-border: #e0a100;
+            --warn-text: #6b4e00;
+            --preview-bg: #f2f7f3;
+            --shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #161616;
+                --card: #232323;
+                --text: #f0f0f0;
+                --muted: #bbbbbb;
+                --faint: #999999;
+                --border: #4a4a4a;
+                --input-bg: #2c2c2c;
+                --positive: #4ade80;
+                --negative: #ff6b6b;
+                --warn-bg: #3a2f14;
+                --warn-border: #a87e10;
+                --warn-text: #ffd97a;
+                --preview-bg: #1d2b21;
+                --shadow: 0 4px 12px rgba(0,0,0,0.45);
+            }
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            padding: 20px 20px max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px), 20px);
+            background: var(--bg);
+            color: var(--text);
+            max-width: 600px;
+            margin: auto;
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+        h1 { text-align: center; color: var(--red); margin: 10px 0 5px; font-size: 24px; font-weight: bold; }
+        @media (prefers-color-scheme: dark) { h1 { color: #ff5252; } }
+        .subtitle { text-align: center; font-size: 17px; color: var(--muted); margin-bottom: 25px; font-style: italic; min-height: 1.5em; }
+        h2 { color: var(--text); font-size: 20px; margin: 20px 0 10px; }
+        h3 { color: var(--text); margin: 0 0 10px; }
+        label { display: block; font-size: 17px; min-width: 0; max-width: 100%; }
+        input, select {
+            padding: 14px; margin: 8px 0 12px; width: 100%; max-width: 100%; min-width: 0;
+            font-size: 18px; box-sizing: border-box;
+            border-radius: 8px; border: 1px solid var(--border);
+            background: var(--input-bg); color: var(--text); min-height: 52px;
+        }
+        /* iOS Safari sizes native date inputs intrinsically and can push them
+           past their container. Strip the native appearance so the field
+           honors the same width as every other field; tapping it still
+           opens the native date picker. */
+        input[type="date"] {
+            -webkit-appearance: none;
+            appearance: none;
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+        }
+        input[type="date"]::-webkit-date-and-time-value {
+            text-align: left;
+            min-height: 1.5em;
+        }
+        button {
+            padding: 14px; margin: 12px 0; width: 100%; font-size: 18px;
+            border-radius: 8px; border: none; font-weight: bold; min-height: 56px;
+            color: white; cursor: pointer; background: var(--red);
+            -webkit-tap-highlight-color: transparent;
+        }
+        button:active { filter: brightness(0.9); }
+        button:disabled { background: #bbbbbb !important; color: #f5f5f5; cursor: not-allowed; }
+        button.add { background: var(--blue); }
+        button.calc { background: var(--orange); font-size: 20px; padding: 16px; }
+        button.remove { background: var(--red); }
+        button.share { background: var(--green); }
+        button.reset { background: var(--gray-btn); }
+        button.settle { background: var(--settle); font-size: 20px; padding: 16px; margin-bottom: 12px; }
+        button.cancel { background: var(--cancel); }
+        button.undo { background: var(--gray-btn); font-size: 16px; min-height: 48px; padding: 10px; }
+        .player-management { margin: 12px 0; }
+        .player-management .row { display: flex; gap: 12px; }
+        .player-management .row button { flex: 1; margin: 0; }
+        .player-list { display: flex; flex-wrap: wrap; gap: 10px 15px; margin: 10px 0 15px; }
+        .player-checkbox {
+            flex: 1 1 42%; display: flex; align-items: center; font-size: 19px;
+            min-height: 48px; padding: 6px 8px; border-radius: 8px; cursor: pointer;
+        }
+        .player-checkbox input {
+            width: 26px; height: 26px; min-height: 26px; margin: 0 12px 0 0;
+            accent-color: var(--red); flex: none; cursor: pointer;
+        }
+        .player-checkbox.disabled { opacity: 0.4; }
+        .player-checkbox .bal { margin-left: auto; font-size: 15px; color: var(--muted); white-space: nowrap; padding-left: 8px; }
+        .results { margin-top: 30px; background: var(--card); padding: 20px; border-radius: 12px; box-shadow: var(--shadow); }
+        .net-debts p { margin: 14px 0; font-size: 19px; }
+        .net-debts p strong { color: var(--negative); }
+        .overall ul { margin: 10px 0 0 0; padding-left: 25px; }
+        .overall li { margin: 10px 0; font-size: 19px; }
+        .positive { color: var(--positive); font-weight: bold; }
+        .negative { color: var(--negative); font-weight: bold; }
+        .zero { color: var(--faint); }
+        .settled-msg { text-align: center; font-size: 20px; color: var(--positive); }
+        .empty-note { text-align: center; color: var(--faint); font-size: 17px; }
+        .history { margin-top: 30px; }
+        .history-entry { border-top: 1px solid var(--border); padding: 14px 0 4px; }
+        .history-entry:first-of-type { border-top: none; }
+        .history-time { font-size: 15px; color: var(--muted); font-weight: bold; }
+        .history-entry ul { margin: 6px 0 10px; padding-left: 22px; }
+        .history-entry li { margin: 5px 0; font-size: 17px; }
+        .modal-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+            z-index: 100; overflow-y: auto;
+            padding: 40px 16px max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px), 24px);
+        }
+        .modal-overlay.open { display: block; }
+        .modal {
+            background: var(--card); color: var(--text); margin: 0 auto; padding: 26px 22px;
+            border-radius: 16px; max-width: 500px; box-shadow: var(--shadow);
+        }
+        .modal h2 { margin-top: 0; }
+        .modal .btn-row { display: flex; gap: 12px; margin-top: 18px; }
+        .modal .btn-row button { flex: 1; margin: 0; }
+        .preview {
+            background: var(--preview-bg); border-radius: 10px; padding: 14px 16px;
+            margin: 14px 0; font-size: 17px;
+        }
+        .preview p { margin: 8px 0; }
+        .preview ul { margin: 6px 0; padding-left: 22px; }
+        .preview li { margin: 5px 0; }
+        .preview .preview-title { font-weight: bold; margin-top: 0; }
+        .warning {
+            display: none; background: var(--warn-bg); border: 1px solid var(--warn-border);
+            color: var(--warn-text); border-radius: 10px; padding: 12px 14px;
+            font-size: 16px; margin: 12px 0;
+        }
+        .warning.show { display: block; }
+        #toast {
+            position: fixed; left: 50%; transform: translateX(-50%) translateY(20px);
+            bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 18px);
+            background: #222; color: #fff; padding: 13px 20px; border-radius: 10px;
+            font-size: 16px; font-weight: 600; text-align: center; max-width: 92vw;
+            opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; z-index: 200;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+        }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        .calc-result { text-align: center; font-size: 19px; font-weight: bold; min-height: 1.5em; margin: 10px 0 0; }
+        @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+    </style>
+</head>
+<body>
+    <h1>🃏 Big Mike's Big Red Tabulator</h1>
+    <div class="subtitle" id="gameSubtitle"></div>
+
+    <div id="setup">
+        <label>Game Name (optional)
+            <input type="text" id="gameName" placeholder="e.g. New Year's Game 2026" autocomplete="off">
+        </label>
+        <label>Date
+            <input type="date" id="gameDate">
+        </label>
+        <label>How many players? (2–20)
+            <select id="numPlayers"></select>
+        </label>
+        <button id="nextBtn" type="button">Next</button>
+    </div>
+
+    <div id="names" style="display:none;">
+        <h2>Enter Player Names</h2>
+        <div id="nameInputs"></div>
+        <button id="startBtn" type="button">Start Game</button>
+        <button id="backBtn" type="button" class="cancel">Back</button>
+    </div>
+
+    <div id="game" style="display:none;">
+        <h2>Enter Data</h2>
+
+        <button class="calc" id="calcBtn" type="button">🧮 Calculate Round Amount</button>
+
+        <label>Winner:
+            <select id="winner"></select>
+        </label>
+
+        <label>Select Losers:</label>
+        <div class="player-list" id="losers"></div>
+
+        <label>Amount each loser owes the winner:
+            <input type="number" step="0.01" min="0" inputmode="decimal" id="amount" placeholder="e.g. 10.00">
+        </label>
+
+        <button id="submitRoundBtn" type="button">Submit Round</button>
+
+        <div class="player-management">
+            <button class="settle" id="settleBtn" type="button">💵 Settle Up</button>
+            <div class="row">
+                <button class="add" id="addPlayerBtn" type="button">Add Player</button>
+                <button class="remove" id="removePlayerBtn" type="button">Remove Player</button>
+            </div>
+        </div>
+
+        <div class="results">
+            <h3>Current Net Debts</h3>
+            <div class="net-debts" id="netDebtList">
+                <p class="empty-note">Play some rounds to see results!</p>
+            </div>
+
+            <h3 style="margin-top:30px;">Overall Settlement</h3>
+            <div class="overall" id="overallList"></div>
+
+            <div class="history" id="historySection" style="display:none;">
+                <h3>Settle-Up History</h3>
+                <div id="historyList"></div>
+                <button class="undo" id="undoSettleBtn" type="button">↩️ Undo Last Settle-Up</button>
+            </div>
+
+            <button class="share" id="shareBtn" type="button">Share Results</button>
+        </div>
+
+        <button class="reset" id="resetBtn" type="button">Reset Entire Game</button>
+    </div>
+
+    <!-- Calculator Popup -->
+    <div class="modal-overlay" id="calcSection" role="dialog" aria-modal="true" aria-labelledby="calcTitle">
+        <div class="modal">
+            <h2 id="calcTitle" style="text-align:center;">🧮 Round Calculator</h2>
+            <p style="font-size:18px; text-align:center; margin:16px 0;">How much is this round worth?</p>
+            <label>How many players are in this round?
+                <input type="number" min="1" inputmode="numeric" id="calcPlayers" placeholder="e.g. 8">
+            </label>
+            <label>How many quarters in front of each player?
+                <input type="number" min="0" inputmode="numeric" id="calcQuarters" placeholder="e.g. 4">
+            </label>
+            <p class="calc-result" id="calcResult"></p>
+            <div class="btn-row">
+                <button id="applyCalcBtn" type="button" style="background:var(--blue);">Apply Amount</button>
+                <button class="cancel" data-close="calcSection" type="button">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settle Up Popup -->
+    <div class="modal-overlay" id="settleSection" role="dialog" aria-modal="true" aria-labelledby="settleTitle">
+        <div class="modal">
+            <h2 id="settleTitle">💵 Settle Up</h2>
+            <p style="font-size:17px; margin:10px 0;">Who's leaving? Pick one or more players. They'll pay (or collect) exactly what they owe, then drop out of the game. Everyone else's debts stay untouched.</p>
+            <div class="player-list" id="settlePlayerList"></div>
+            <div class="preview" id="settlePreview" style="display:none;"></div>
+            <div id="settleConfirmBox" style="display:none;">
+                <div class="warning show" id="settleConfirmText"></div>
+                <div class="btn-row">
+                    <button id="confirmSettleBtn" type="button" style="background:var(--settle);">Yes, Settle Up</button>
+                    <button class="cancel" id="backSettleBtn" type="button">Back</button>
+                </div>
+            </div>
+            <div class="btn-row" id="settleMainBtns">
+                <button id="reviewSettleBtn" type="button" style="background:var(--settle);" disabled>Settle Up</button>
+                <button class="cancel" data-close="settleSection" type="button">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Player Popup -->
+    <div class="modal-overlay" id="addPlayerSection" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+        <div class="modal">
+            <h2 id="addTitle">Add New Player</h2>
+            <p style="font-size:16px; color:var(--muted); margin:8px 0;">A settled player rejoining under the same name starts fresh at $0.</p>
+            <input type="text" id="newPlayerName" placeholder="Enter name" autocomplete="off">
+            <button id="confirmAddBtn" type="button" style="background:var(--blue);">Add Player</button>
+            <button class="cancel" data-close="addPlayerSection" type="button">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Remove Player Popup -->
+    <div class="modal-overlay" id="removePlayerSection" role="dialog" aria-modal="true" aria-labelledby="removeTitle">
+        <div class="modal">
+            <h2 id="removeTitle">Remove Player</h2>
+            <select id="removePlayerName"></select>
+            <div class="warning" id="removeWarning"></div>
+            <button id="confirmRemoveBtn" type="button" style="background:var(--red);">Remove Player</button>
+            <button class="cancel" data-close="removePlayerSection" type="button">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Generic Confirm Popup -->
+    <div class="modal-overlay" id="confirmSection" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="modal">
+            <h2 id="confirmTitle">Are you sure?</h2>
+            <p id="confirmText" style="font-size:17px;"></p>
+            <div class="btn-row">
+                <button id="confirmYesBtn" type="button">Yes</button>
+                <button class="cancel" data-close="confirmSection" type="button">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        "use strict";
+
+        var players = [];        // active players, in table order
+        var debts = {};          // debts[payer][payee] = amount payer owes payee
+        var settlements = [];    // settle-up events, oldest first
+        var gameName = "";
+        var gameDate = "";
+        var started = false;
+        var confirmCallback = null;
+        var toastTimer = null;
+
+        /* ---------- helpers ---------- */
+
+        function $(id) { return document.getElementById(id); }
+
+        function round2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
+
+        function money(n) { return "$" + Math.abs(round2(n)).toFixed(2); }
+
+        function todayLocalISO() {
+            var d = new Date();
+            var m = String(d.getMonth() + 1).padStart(2, "0");
+            var day = String(d.getDate()).padStart(2, "0");
+            return d.getFullYear() + "-" + m + "-" + day;
+        }
+
+        // Parse YYYY-MM-DD as a local date (new Date(str) treats it as UTC and
+        // shifts a day back in US timezones).
+        function parseLocalDate(str) {
+            var parts = String(str || "").split("-");
+            if (parts.length !== 3) return new Date();
+            return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        }
+
+        function formatGameDate() {
+            return parseLocalDate(gameDate).toLocaleDateString(undefined, {
+                weekday: "long", year: "numeric", month: "long", day: "numeric"
+            });
+        }
+
+        function toast(msg) {
+            var t = $("toast");
+            t.textContent = msg;
+            t.classList.add("show");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3200);
+        }
+
+        function openModal(id) { $(id).classList.add("open"); }
+        function closeModal(id) { $(id).classList.remove("open"); }
+
+        function askConfirm(title, text, yesLabel, yesColor, callback) {
+            $("confirmTitle").textContent = title;
+            $("confirmText").textContent = text;
+            var btn = $("confirmYesBtn");
+            btn.textContent = yesLabel;
+            btn.style.background = yesColor || "var(--red)";
+            confirmCallback = callback;
+            openModal("confirmSection");
+        }
+
+        function allParticipants() {
+            var seen = {};
+            var list = [];
+            players.forEach(function (p) { if (!seen[p]) { seen[p] = true; list.push(p); } });
+            Object.keys(debts).sort(function (a, b) { return a.localeCompare(b); }).forEach(function (p) {
+                if (!seen[p]) { seen[p] = true; list.push(p); }
+            });
+            return list;
+        }
+
+        function ensureDebtEntries(name) {
+            if (!debts[name]) debts[name] = {};
+            allParticipants().forEach(function (p) {
+                if (p === name) return;
+                if (!debts[p]) debts[p] = {};
+                if (debts[name][p] == null) debts[name][p] = 0;
+                if (debts[p][name] == null) debts[p][name] = 0;
+            });
+        }
+
+        // Positive = the table owes them money; negative = they owe the table.
+        function balanceFor(name) {
+            var bal = 0;
+            Object.keys(debts).forEach(function (other) {
+                if (other === name) return;
+                bal += (debts[other] && debts[other][name]) || 0;
+                bal -= (debts[name] && debts[name][other]) || 0;
+            });
+            return round2(bal);
+        }
+
+        // Net pairwise payments involving at least one leaver. Each pair is
+        // netted both ways first: A owes B $10 and B owes A $4 -> A pays B $6.
+        function netPaymentsFor(leavers) {
+            var leaverSet = {};
+            leavers.forEach(function (p) { leaverSet[p] = true; });
+            var everyone = allParticipants();
+            var payments = [];
+            for (var i = 0; i < everyone.length; i++) {
+                for (var j = i + 1; j < everyone.length; j++) {
+                    var p1 = everyone[i], p2 = everyone[j];
+                    if (!leaverSet[p1] && !leaverSet[p2]) continue;
+                    var net = round2(((debts[p1] && debts[p1][p2]) || 0) - ((debts[p2] && debts[p2][p1]) || 0));
+                    if (Math.abs(net) > 0.005) {
+                        if (net > 0) payments.push({ from: p1, to: p2, amount: net });
+                        else payments.push({ from: p2, to: p1, amount: -net });
+                    }
+                }
+            }
+            return payments;
+        }
+
+        function finalResultText(name, bal) {
+            if (bal > 0.005) return name + " leaves up " + money(bal);
+            if (bal < -0.005) return name + " leaves down " + money(bal);
+            return name + " leaves even";
+        }
+
+        /* ---------- persistence ---------- */
+
+        function saveData() {
+            try {
+                localStorage.setItem("bigredData", JSON.stringify({
+                    players: players, debts: debts, gameName: gameName,
+                    gameDate: gameDate, settlements: settlements, started: started
+                }));
+            } catch (e) { /* storage unavailable; game continues in-memory */ }
+        }
+
+        function loadData() {
+            var saved = null;
+            try { saved = localStorage.getItem("bigredData"); } catch (e) { saved = null; }
+            if (!saved) return false;
+            try {
+                var data = JSON.parse(saved);
+                players = Array.isArray(data.players) ? data.players.filter(function (p) { return typeof p === "string"; }) : [];
+                debts = (data.debts && typeof data.debts === "object") ? data.debts : {};
+                settlements = Array.isArray(data.settlements) ? data.settlements : [];
+                gameName = data.gameName || "";
+                gameDate = data.gameDate || todayLocalISO();
+                started = !!data.started || players.length > 0 || settlements.length > 0;
+                // Make sure every known name has a debts row.
+                Object.keys(debts).forEach(function (p) {
+                    if (!debts[p] || typeof debts[p] !== "object") debts[p] = {};
+                });
+                players.forEach(function (p) { if (!debts[p]) debts[p] = {}; });
+                return started;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        /* ---------- setup flow ---------- */
+
+        function startNameEntry() {
+            gameName = $("gameName").value.trim();
+            gameDate = $("gameDate").value || todayLocalISO();
+            var num = parseInt($("numPlayers").value, 10);
+            var container = $("nameInputs");
+            container.textContent = "";
+            for (var i = 0; i < num; i++) {
+                var input = document.createElement("input");
+                input.type = "text";
+                input.placeholder = "Player " + (i + 1) + " name";
+                input.id = "name" + i;
+                input.autocomplete = "off";
+                container.appendChild(input);
+            }
+            $("setup").style.display = "none";
+            $("names").style.display = "block";
+            var first = $("name0");
+            if (first) first.focus();
+        }
+
+        function startGame() {
+            if (!gameName) gameName = "Big Red Game";
+            if (!gameDate) gameDate = todayLocalISO();
+            var inputs = document.querySelectorAll("#nameInputs input");
+            var names = [];
+            var seen = {};
+            for (var i = 0; i < inputs.length; i++) {
+                var name = inputs[i].value.trim();
+                if (!name) { toast("Please enter all player names!"); inputs[i].focus(); return; }
+                if (seen[name.toLowerCase()]) { toast("Duplicate names not allowed: " + name); inputs[i].focus(); return; }
+                seen[name.toLowerCase()] = true;
+                names.push(name);
+            }
+            players = names;
+            debts = {};
+            settlements = [];
+            players.forEach(function (p) { debts[p] = {}; });
+            players.forEach(function (p) { ensureDebtEntries(p); });
+            started = true;
+            updateSubtitle();
+            $("names").style.display = "none";
+            $("game").style.display = "block";
+            loadGameScreen();
+            saveData();
+        }
+
+        function updateSubtitle() {
+            $("gameSubtitle").textContent = started ? (gameName + " — " + formatGameDate()) : "";
+        }
+
+        /* ---------- game screen ---------- */
+
+        function loadGameScreen() {
+            var winnerSel = $("winner");
+            winnerSel.textContent = "";
+            var placeholder = document.createElement("option");
+            placeholder.value = "";
+            placeholder.textContent = players.length ? "Pick winner" : "No active players";
+            winnerSel.appendChild(placeholder);
+            players.forEach(function (p) {
+                var opt = document.createElement("option");
+                opt.value = p;
+                opt.textContent = p;
+                winnerSel.appendChild(opt);
+            });
+
+            var losersDiv = $("losers");
+            losersDiv.textContent = "";
+            if (players.length === 0) {
+                var note = document.createElement("p");
+                note.className = "empty-note";
+                note.textContent = "Everyone has settled up. Add a player or undo the last settle-up to keep playing.";
+                losersDiv.appendChild(note);
+            }
+            players.forEach(function (p) {
+                var label = document.createElement("label");
+                label.className = "player-checkbox";
+                var cb = document.createElement("input");
+                cb.type = "checkbox";
+                cb.value = p;
+                cb.setAttribute("aria-label", p + " loses this round");
+                label.appendChild(cb);
+                label.appendChild(document.createTextNode(p));
+                losersDiv.appendChild(label);
+            });
+
+            winnerSel.onchange = function () {
+                var winner = winnerSel.value;
+                document.querySelectorAll("#losers input").forEach(function (cb) {
+                    cb.disabled = (cb.value === winner);
+                    if (cb.value === winner) cb.checked = false;
+                    cb.closest(".player-checkbox").classList.toggle("disabled", cb.disabled);
+                });
+            };
+
+            $("submitRoundBtn").disabled = players.length < 2;
+            $("settleBtn").disabled = players.length === 0;
+            $("removePlayerBtn").disabled = players.length === 0;
+            updateResults();
+        }
+
+        function submitRound() {
+            var winner = $("winner").value;
+            var amount = round2(parseFloat($("amount").value));
+            var losers = [];
+            document.querySelectorAll("#losers input:checked").forEach(function (cb) {
+                if (cb.value !== winner) losers.push(cb.value);
+            });
+
+            if (!winner) { toast("Select a winner!"); return; }
+            if (losers.length === 0) { toast("Select at least one loser!"); return; }
+            if (isNaN(amount) || amount <= 0) { toast("Enter a valid amount greater than 0!"); return; }
+
+            ensureDebtEntries(winner);
+            losers.forEach(function (loser) {
+                ensureDebtEntries(loser);
+                debts[loser][winner] = round2((debts[loser][winner] || 0) + amount);
+            });
+
+            $("winner").value = "";
+            $("amount").value = "";
+            document.querySelectorAll("#losers input").forEach(function (cb) {
+                cb.checked = false;
+                cb.disabled = false;
+                cb.closest(".player-checkbox").classList.remove("disabled");
+            });
+
+            updateResults();
+            saveData();
+            toast(winner + " wins " + money(amount) + " from each of " + losers.length + (losers.length === 1 ? " loser" : " losers") + ".");
+        }
+
+        /* ---------- calculator ---------- */
+
+        function calcAmount() {
+            var numPlayers = parseInt($("calcPlayers").value, 10);
+            var quarters = parseInt($("calcQuarters").value, 10);
+            if (isNaN(numPlayers) || numPlayers < 1 || isNaN(quarters) || quarters < 0) return null;
+            return round2(numPlayers * quarters * 0.25);
+        }
+
+        function updateCalcPreview() {
+            var amt = calcAmount();
+            $("calcResult").textContent = (amt === null) ? "" : "Each loser owes " + money(amt);
+        }
+
+        function showCalculator() {
+            $("calcPlayers").value = players.length || "";
+            $("calcQuarters").value = "";
+            updateCalcPreview();
+            openModal("calcSection");
+            $("calcQuarters").focus();
+        }
+
+        function applyCalculation() {
+            var numPlayers = parseInt($("calcPlayers").value, 10);
+            var quarters = parseInt($("calcQuarters").value, 10);
+            if (isNaN(numPlayers) || numPlayers < 1) { toast("Enter a valid number of players!"); return; }
+            if (isNaN(quarters) || quarters < 0) { toast("Enter a valid number of quarters!"); return; }
+            var total = calcAmount();
+            $("amount").value = total.toFixed(2);
+            closeModal("calcSection");
+            toast("Round amount: " + money(total) + " (filled in below)");
+        }
+
+        /* ---------- settle up ---------- */
+
+        function selectedLeavers() {
+            var picked = {};
+            document.querySelectorAll("#settlePlayerList input:checked").forEach(function (cb) {
+                picked[cb.value] = true;
+            });
+            // Keep table order regardless of tap order.
+            return players.filter(function (p) { return picked[p]; });
+        }
+
+        function showSettleUp() {
+            var list = $("settlePlayerList");
+            list.textContent = "";
+            players.forEach(function (p) {
+                var label = document.createElement("label");
+                label.className = "player-checkbox";
+                var cb = document.createElement("input");
+                cb.type = "checkbox";
+                cb.value = p;
+                cb.setAttribute("aria-label", p + " is leaving");
+                cb.addEventListener("change", updateSettlePreview);
+                label.appendChild(cb);
+                label.appendChild(document.createTextNode(p));
+                var bal = balanceFor(p);
+                var balSpan = document.createElement("span");
+                balSpan.className = "bal";
+                balSpan.textContent = bal > 0.005 ? ("up " + money(bal)) : (bal < -0.005 ? ("down " + money(bal)) : "even");
+                label.appendChild(balSpan);
+                list.appendChild(label);
+            });
+            $("settleConfirmBox").style.display = "none";
+            $("settleMainBtns").style.display = "flex";
+            updateSettlePreview();
+            openModal("settleSection");
+        }
+
+        function buildPreviewContent(container, leavers) {
+            container.textContent = "";
+            var payments = netPaymentsFor(leavers);
+
+            var title = document.createElement("p");
+            title.className = "preview-title";
+            title.textContent = payments.length ? "Payments to make:" : "No money needs to change hands.";
+            container.appendChild(title);
+
+            if (payments.length) {
+                var ul = document.createElement("ul");
+                payments.forEach(function (pay) {
+                    var li = document.createElement("li");
+                    li.textContent = pay.from + " pays " + pay.to + " " + money(pay.amount);
+                    ul.appendChild(li);
+                });
+                container.appendChild(ul);
+            }
+
+            var resultsTitle = document.createElement("p");
+            resultsTitle.className = "preview-title";
+            resultsTitle.textContent = "Final result:";
+            container.appendChild(resultsTitle);
+            var rul = document.createElement("ul");
+            leavers.forEach(function (p) {
+                var li = document.createElement("li");
+                li.textContent = finalResultText(p, balanceFor(p));
+                rul.appendChild(li);
+            });
+            container.appendChild(rul);
+
+            if (leavers.length === players.length && players.length > 0) {
+                var note = document.createElement("p");
+                note.textContent = "This settles everyone — that's the final settle-up. You can still undo it, add players, or reset afterward.";
+                container.appendChild(note);
+            }
+            return payments;
+        }
+
+        function updateSettlePreview() {
+            var leavers = selectedLeavers();
+            var preview = $("settlePreview");
+            $("reviewSettleBtn").disabled = leavers.length === 0;
+            $("settleConfirmBox").style.display = "none";
+            $("settleMainBtns").style.display = "flex";
+            if (leavers.length === 0) {
+                preview.style.display = "none";
+                preview.textContent = "";
+                return;
+            }
+            preview.style.display = "block";
+            buildPreviewContent(preview, leavers);
+        }
+
+        function reviewSettleUp() {
+            var leavers = selectedLeavers();
+            if (leavers.length === 0) return;
+            var payments = netPaymentsFor(leavers);
+            var lines = payments.length
+                ? payments.map(function (pay) { return pay.from + " pays " + pay.to + " " + money(pay.amount); }).join("; ") + "."
+                : "No money changes hands.";
+            $("settleConfirmText").textContent =
+                "Settle up " + leavers.join(", ") + "? " + lines +
+                " They'll leave the game and everyone else's debts stay as they are.";
+            $("settleMainBtns").style.display = "none";
+            $("settleConfirmBox").style.display = "block";
+        }
+
+        function confirmSettleUp() {
+            var leavers = selectedLeavers();
+            if (leavers.length === 0) return;
+            var payments = netPaymentsFor(leavers);
+            var finalBalances = {};
+            leavers.forEach(function (p) { finalBalances[p] = balanceFor(p); });
+
+            var event = {
+                timestamp: new Date().toISOString(),
+                players: leavers.slice(),
+                payments: payments,
+                finalBalances: finalBalances,
+                playersBefore: players.slice()
+            };
+
+            // Clear every debt touching a leaver, both directions, so a
+            // rejoining player starts at $0. Debts among the players who
+            // stay are not touched.
+            leavers.forEach(function (leaver) {
+                Object.keys(debts).forEach(function (other) {
+                    if (debts[leaver]) debts[leaver][other] = 0;
+                    if (debts[other]) debts[other][leaver] = 0;
+                });
+            });
+            var leaverSet = {};
+            leavers.forEach(function (p) { leaverSet[p] = true; });
+            players = players.filter(function (p) { return !leaverSet[p]; });
+
+            settlements.push(event);
+            closeModal("settleSection");
+            loadGameScreen();
+            saveData();
+            toast(leavers.join(", ") + " settled up and out. " +
+                (payments.length
+                    ? payments.map(function (pay) { return pay.from + " paid " + pay.to + " " + money(pay.amount); }).join("; ") + "."
+                    : "No money changed hands."));
+        }
+
+        function undoLastSettleUp() {
+            if (settlements.length === 0) return;
+            var event = settlements[settlements.length - 1];
+            var lines = (event.payments && event.payments.length)
+                ? event.payments.map(function (pay) { return pay.from + " pays " + pay.to + " " + money(pay.amount); }).join("; ") + "."
+                : "No money had changed hands.";
+            askConfirm(
+                "Undo last settle-up?",
+                event.players.join(", ") + " will come back into the game and these payments go back on the books: " + lines +
+                " Rounds played since then are kept.",
+                "Undo Settle-Up", "var(--gray-btn)",
+                function () {
+                    settlements.pop();
+                    // Put the net payments back as debts.
+                    (event.payments || []).forEach(function (pay) {
+                        ensureDebtEntries(pay.from);
+                        ensureDebtEntries(pay.to);
+                        debts[pay.from][pay.to] = round2((debts[pay.from][pay.to] || 0) + pay.amount);
+                    });
+                    // Restore the previous table order, keep anyone who joined
+                    // since at the end, and don't resurrect anyone removed since.
+                    var leaverSet = {};
+                    event.players.forEach(function (p) { leaverSet[p] = true; });
+                    var restored = (event.playersBefore || []).filter(function (p) {
+                        return players.indexOf(p) !== -1 || leaverSet[p];
+                    });
+                    players.forEach(function (p) {
+                        if (restored.indexOf(p) === -1) restored.push(p);
+                    });
+                    players = restored;
+                    players.forEach(function (p) { ensureDebtEntries(p); });
+                    loadGameScreen();
+                    saveData();
+                    toast("Settle-up undone — " + event.players.join(", ") + " back in the game.");
+                }
+            );
+        }
+
+        /* ---------- add / remove player ---------- */
+
+        function showAddPlayer() {
+            $("newPlayerName").value = "";
+            openModal("addPlayerSection");
+            $("newPlayerName").focus();
+        }
+
+        function addNewPlayer() {
+            var name = $("newPlayerName").value.trim();
+            if (!name) { toast("Enter a name for the new player!"); return; }
+            var dupe = players.some(function (p) { return p.toLowerCase() === name.toLowerCase(); });
+            if (dupe) { toast(name + " is already in the game!"); return; }
+            // Rejoining under an old name keeps that name's existing entries:
+            // a settled player was cleared to $0, and an unsettled removed
+            // player's debts are preserved. Only missing entries initialize.
+            var existing = Object.keys(debts).filter(function (p) { return p.toLowerCase() === name.toLowerCase(); })[0];
+            var finalName = existing || name;
+            players.push(finalName);
+            if (!debts[finalName]) debts[finalName] = {};
+            ensureDebtEntries(finalName);
+            closeModal("addPlayerSection");
+            loadGameScreen();
+            saveData();
+            toast(finalName + " has joined the game!");
+        }
+
+        function updateRemoveWarning() {
+            var name = $("removePlayerName").value;
+            var warn = $("removeWarning");
+            var btn = $("confirmRemoveBtn");
+            if (!name) { warn.className = "warning"; btn.textContent = "Remove Player"; return; }
+            var bal = balanceFor(name);
+            if (Math.abs(bal) > 0.005) {
+                warn.textContent = "⚠️ " + name + " still has money on the books (" +
+                    (bal > 0 ? "up " + money(bal) : "down " + money(bal)) +
+                    "). Removing does NOT settle it — their debts will still show in the results. Use 💵 Settle Up instead if they're leaving for good.";
+                warn.className = "warning show";
+                btn.textContent = "Remove Anyway";
+            } else {
+                warn.className = "warning";
+                btn.textContent = "Remove Player";
+            }
+        }
+
+        function showRemovePlayer() {
+            var sel = $("removePlayerName");
+            sel.textContent = "";
+            players.forEach(function (p) {
+                var opt = document.createElement("option");
+                opt.value = p;
+                opt.textContent = p;
+                sel.appendChild(opt);
+            });
+            updateRemoveWarning();
+            openModal("removePlayerSection");
+        }
+
+        function removePlayer() {
+            var name = $("removePlayerName").value;
+            if (!name) { toast("Select a player to remove!"); return; }
+            players = players.filter(function (p) { return p !== name; });
+            closeModal("removePlayerSection");
+            loadGameScreen();
+            saveData();
+            toast(name + " removed. Their debts, if any, still show in the results.");
+        }
+
+        /* ---------- results / history / share ---------- */
+
+        function netDebtLines() {
+            var everyone = allParticipants();
+            var lines = [];
+            for (var i = 0; i < everyone.length; i++) {
+                for (var j = i + 1; j < everyone.length; j++) {
+                    var p1 = everyone[i], p2 = everyone[j];
+                    var net = round2(((debts[p1] && debts[p1][p2]) || 0) - ((debts[p2] && debts[p2][p1]) || 0));
+                    if (Math.abs(net) > 0.005) {
+                        if (net > 0) lines.push({ from: p1, to: p2, amount: net });
+                        else lines.push({ from: p2, to: p1, amount: -net });
+                    }
+                }
+            }
+            return lines;
+        }
+
+        function overallBalances() {
+            // Active players, plus anyone out of the game who still has
+            // money on the books. Settled-and-gone players drop off.
+            var rows = [];
+            allParticipants().forEach(function (p) {
+                var bal = balanceFor(p);
+                var active = players.indexOf(p) !== -1;
+                if (active || Math.abs(bal) > 0.005) rows.push({ name: p, bal: bal, active: active });
+            });
+            rows.sort(function (a, b) { return b.bal - a.bal; });
+            return rows;
+        }
+
+        function updateResults() {
+            var netDebtDiv = $("netDebtList");
+            var overallDiv = $("overallList");
+            netDebtDiv.textContent = "";
+            overallDiv.textContent = "";
+
+            var lines = netDebtLines();
+            if (lines.length === 0) {
+                var settled = document.createElement("p");
+                settled.className = "settled-msg";
+                settled.textContent = "All debts are settled! 🎉";
+                netDebtDiv.appendChild(settled);
+            } else {
+                lines.forEach(function (line) {
+                    var p = document.createElement("p");
+                    var from = document.createElement("strong");
+                    from.textContent = line.from;
+                    var to = document.createElement("strong");
+                    to.textContent = line.to;
+                    p.appendChild(from);
+                    p.appendChild(document.createTextNode(" owes "));
+                    p.appendChild(to);
+                    p.appendChild(document.createTextNode(" " + money(line.amount)));
+                    netDebtDiv.appendChild(p);
+                });
+            }
+
+            var rows = overallBalances();
+            if (rows.length === 0) {
+                var none = document.createElement("p");
+                none.className = "empty-note";
+                none.textContent = "No active players.";
+                overallDiv.appendChild(none);
+            } else {
+                var ul = document.createElement("ul");
+                rows.forEach(function (row) {
+                    var li = document.createElement("li");
+                    var text, cls;
+                    if (row.bal > 0.005) { text = row.name + " is owed " + money(row.bal) + " overall"; cls = "positive"; }
+                    else if (row.bal < -0.005) { text = row.name + " owes " + money(row.bal) + " overall"; cls = "negative"; }
+                    else { text = row.name + " is even"; cls = "zero"; }
+                    if (!row.active) text += " (not in game)";
+                    li.className = cls;
+                    li.textContent = text;
+                    ul.appendChild(li);
+                });
+                overallDiv.appendChild(ul);
+            }
+
+            renderHistory();
+        }
+
+        function renderHistory() {
+            var section = $("historySection");
+            var list = $("historyList");
+            list.textContent = "";
+            if (settlements.length === 0) {
+                section.style.display = "none";
+                return;
+            }
+            section.style.display = "block";
+            // Newest first.
+            settlements.slice().reverse().forEach(function (event) {
+                var entry = document.createElement("div");
+                entry.className = "history-entry";
+
+                var time = document.createElement("div");
+                time.className = "history-time";
+                var when = new Date(event.timestamp);
+                time.textContent = "💵 " + event.players.join(", ") + " settled up — " +
+                    when.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + ", " +
+                    when.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+                entry.appendChild(time);
+
+                var ul = document.createElement("ul");
+                event.players.forEach(function (p) {
+                    var li = document.createElement("li");
+                    var bal = (event.finalBalances && event.finalBalances[p]) || 0;
+                    li.className = bal > 0.005 ? "positive" : (bal < -0.005 ? "negative" : "zero");
+                    li.textContent = finalResultText(p, bal);
+                    ul.appendChild(li);
+                });
+                if (event.payments && event.payments.length) {
+                    event.payments.forEach(function (pay) {
+                        var li = document.createElement("li");
+                        li.textContent = pay.from + " paid " + pay.to + " " + money(pay.amount);
+                        ul.appendChild(li);
+                    });
+                } else {
+                    var li = document.createElement("li");
+                    li.textContent = "No money changed hands.";
+                    ul.appendChild(li);
+                }
+                entry.appendChild(ul);
+                list.appendChild(entry);
+            });
+        }
+
+        function shareResults() {
+            var text = gameName + " — " + formatGameDate() + "\n\nCurrent Net Debts:\n";
+            var lines = netDebtLines();
+            if (lines.length === 0) {
+                text += "All debts are settled! 🎉\n";
+            } else {
+                lines.forEach(function (line) {
+                    text += line.from + " owes " + line.to + " " + money(line.amount) + "\n";
+                });
+            }
+            text += "\nOverall Settlement:\n";
+            var rows = overallBalances();
+            if (rows.length === 0) text += "No active players.\n";
+            rows.forEach(function (row) {
+                if (row.bal > 0.005) text += row.name + " is owed " + money(row.bal) + " overall";
+                else if (row.bal < -0.005) text += row.name + " owes " + money(row.bal) + " overall";
+                else text += row.name + " is even";
+                if (!row.active) text += " (not in game)";
+                text += "\n";
+            });
+            if (settlements.length) {
+                text += "\nSettle-Up History:\n";
+                settlements.forEach(function (event) {
+                    var when = new Date(event.timestamp);
+                    text += "💵 " + event.players.join(", ") + " settled up — " +
+                        when.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + ", " +
+                        when.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) + "\n";
+                    event.players.forEach(function (p) {
+                        text += "  " + finalResultText(p, (event.finalBalances && event.finalBalances[p]) || 0) + "\n";
+                    });
+                    if (event.payments && event.payments.length) {
+                        event.payments.forEach(function (pay) {
+                            text += "  " + pay.from + " paid " + pay.to + " " + money(pay.amount) + "\n";
+                        });
+                    } else {
+                        text += "  No money changed hands.\n";
+                    }
+                });
+            }
+
+            if (navigator.share) {
+                navigator.share({ text: text }).catch(function () {});
+            } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(function () {
+                    toast("Results copied! Paste to share.");
+                }).catch(function () { fallbackCopy(text); });
+            } else {
+                fallbackCopy(text);
+            }
+        }
+
+        function fallbackCopy(text) {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand("copy");
+                toast("Results copied! Paste to share.");
+            } catch (e) {
+                toast("Copy didn't work on this device.");
+            }
+            document.body.removeChild(ta);
+        }
+
+        /* ---------- reset ---------- */
+
+        function resetGame() {
+            askConfirm(
+                "Reset the entire game?",
+                "All rounds, debts, players, and settle-up history will be cleared.",
+                "Reset Game", "var(--red)",
+                function () {
+                    try { localStorage.removeItem("bigredData"); } catch (e) {}
+                    players = [];
+                    debts = {};
+                    settlements = [];
+                    gameName = "";
+                    gameDate = todayLocalISO();
+                    started = false;
+                    $("gameName").value = "";
+                    $("gameDate").value = gameDate;
+                    $("gameSubtitle").textContent = "";
+                    $("game").style.display = "none";
+                    $("names").style.display = "none";
+                    $("setup").style.display = "block";
+                    toast("Game reset. Fresh table!");
+                }
+            );
+        }
+
+        /* ---------- wiring ---------- */
+
+        function init() {
+            var numSel = $("numPlayers");
+            for (var i = 2; i <= 20; i++) {
+                var opt = document.createElement("option");
+                opt.value = String(i);
+                opt.textContent = String(i);
+                if (i === 4) opt.selected = true;
+                numSel.appendChild(opt);
+            }
+            $("gameDate").value = todayLocalISO();
+
+            $("nextBtn").addEventListener("click", startNameEntry);
+            $("startBtn").addEventListener("click", startGame);
+            $("backBtn").addEventListener("click", function () {
+                $("names").style.display = "none";
+                $("setup").style.display = "block";
+            });
+            $("submitRoundBtn").addEventListener("click", submitRound);
+            $("calcBtn").addEventListener("click", showCalculator);
+            $("applyCalcBtn").addEventListener("click", applyCalculation);
+            $("calcPlayers").addEventListener("input", updateCalcPreview);
+            $("calcQuarters").addEventListener("input", updateCalcPreview);
+            $("settleBtn").addEventListener("click", showSettleUp);
+            $("reviewSettleBtn").addEventListener("click", reviewSettleUp);
+            $("confirmSettleBtn").addEventListener("click", confirmSettleUp);
+            $("backSettleBtn").addEventListener("click", updateSettlePreview);
+            $("undoSettleBtn").addEventListener("click", undoLastSettleUp);
+            $("addPlayerBtn").addEventListener("click", showAddPlayer);
+            $("confirmAddBtn").addEventListener("click", addNewPlayer);
+            $("newPlayerName").addEventListener("keydown", function (e) {
+                if (e.key === "Enter") addNewPlayer();
+            });
+            $("removePlayerBtn").addEventListener("click", showRemovePlayer);
+            $("confirmRemoveBtn").addEventListener("click", removePlayer);
+            $("removePlayerName").addEventListener("change", updateRemoveWarning);
+            $("shareBtn").addEventListener("click", shareResults);
+            $("resetBtn").addEventListener("click", resetGame);
+            $("confirmYesBtn").addEventListener("click", function () {
+                closeModal("confirmSection");
+                if (confirmCallback) {
+                    var cb = confirmCallback;
+                    confirmCallback = null;
+                    cb();
+                }
+            });
+
+            document.querySelectorAll("[data-close]").forEach(function (btn) {
+                btn.addEventListener("click", function () { closeModal(btn.getAttribute("data-close")); });
+            });
+            document.querySelectorAll(".modal-overlay").forEach(function (overlay) {
+                overlay.addEventListener("click", function (e) {
+                    if (e.target === overlay) overlay.classList.remove("open");
+                });
+            });
+            document.addEventListener("keydown", function (e) {
+                if (e.key === "Escape") {
+                    document.querySelectorAll(".modal-overlay.open").forEach(function (o) { o.classList.remove("open"); });
+                }
+            });
+
+            if (loadData()) {
+                if (!gameName) gameName = "Big Red Game";
+                updateSubtitle();
+                $("setup").style.display = "none";
+                $("game").style.display = "block";
+                loadGameScreen();
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", init);
+    </script>
+</body>
+</html>
